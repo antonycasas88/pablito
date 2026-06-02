@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <title>WebAR - Sólidos Geométricos Educativos con UI Espacial</title>
+    
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <script src="https://unpkg.com/aframe-look-at-component@0.8.0/dist/aframe-look-at-component.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-detector.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/studio-backend/master/src/modules/marker/tools/gesture-handler.js"></script>
+
+    <style>
+        /* Asegura que el canvas de la cámara ocupe toda la pantalla sin barras de scroll */
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background-color: transparent;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Contenedor del Menú Flotante con Scroll Horizontal Responsivo */
+        #menu-container {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 500px;
+            background: rgba(25, 25, 35, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 10px 14px;
+            box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            z-index: 9999; /* Z-index ultra alto para superponerse a la cámara */
+            
+            /* Lógica de Scroll Responsivo */
+            white-space: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch; /* Scroll suave en iOS */
+        }
+
+        /* Ocultar barra de scroll en navegadores modernos pero mantener funcionalidad */
+        #menu-container::-webkit-scrollbar {
+            display: none;
+        }
+        #menu-container {
+            -ms-overflow-style: none;  /* IE y Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        /* Estilo de los Botones del Menú */
+        .menu-btn {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            margin: 0 6px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Estado Activo para el Sólido Seleccionado */
+        .menu-btn.active {
+            background: linear-gradient(135deg, #007bff, #00d2ff);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(0, 123, 255, 0.4);
+            transform: scale(1.05);
+        }
+
+        /* Indicador de ayuda superior */
+        #instruction-header {
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            text-align: center;
+            z-index: 9999;
+            pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="instruction-header">Apunta al marcador 'Hiro'. Usa 1 dedo para rotar y 2 para zoom.</div>
+
+    <div id="menu-container">
+        <button class="menu-btn active" onclick="switchSolid('cubo')">Cubo</button>
+        <button class="menu-btn" onclick="switchSolid('esfera')">Esfera</button>
+        <button class="menu-btn" onclick="switchSolid('cilindro')">Cilindro</button>
+        <button class="menu-btn" onclick="switchSolid('cono')">Cono</button>
+    </div>
+
+    <a-scene 
+        embedded 
+        arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
+        gesture-detector
+        vr-mode-ui="enabled: false"
+        style="width: 100vw; height: 100vh; position: absolute; top: 0; left: 0;">
+
+        <a-entity camera id="main-camera"></a-entity>
+
+        <a-marker preset="hiro" id="marker-hiro">
+            
+            <a-entity 
+                id="master-holder" 
+                gesture-handler="minScale: 0.2; maxScale: 1.8;"
+                position="0 0 0">
+
+                <a-entity id="group-cubo" visible="true">
+                    <a-box id="cubo-solid" position="0 0.4 0" scale="0.4 0.4 0.4" color="#FF5733" material="opacity: 0.85; roughness: 0.3;">
+                        <a-box scale="1.005 1.005 1.005" wireframe="true" color="#FFFFFF" material="wireframeLinewidth: 2"></a-box>
+                    </a-box>
+
+                    <a-line start="0 0.6 0.2" end="0.3 0.8 0.4" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity id="lbl-c1" look-at="#main-camera" position="0.3 0.8 0.4" scale="0.4 0.4 0.4">
+                        <a-text value="Vertice" align="center" color="#FFFFFF" bg-color="#222" font="mozillavr"></a-text>
+                    </a-entity>
+                    
+                    <a-line start="0.2 0.4 0.2" end="0.5 0.5 -0.1" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity id="lbl-c2" look-at="#main-camera" position="0.5 0.5 -0.1" scale="0.4 0.4 0.4">
+                        <a-text value="Arista" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="0 0.4 0.2" end="-0.5 0.6 0.3" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity id="lbl-c3" look-at="#main-camera" position="-0.5 0.6 0.3" scale="0.4 0.4 0.4">
+                        <a-text value="Cara" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+                </a-entity>
+
+                <a-entity id="group-esfera" visible="false">
+                    <a-sphere id="esfera-solid" position="0 0.4 0" radius="0.25" color="#33FF57" material="opacity: 0.85; roughness: 0.3;">
+                        <a-sphere radius="0.252" wireframe="true" color="#FFFFFF" material="wireframeLinewidth: 2"></a-sphere>
+                    </a-sphere>
+
+                    <a-line start="0 0.4 0" end="-0.5 0.7 0" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="-0.5 0.7 0" scale="0.4 0.4 0.4">
+                        <a-text value="Centro" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="0 0.4 0" end="0.25 0.4 0" color="#FF3333" opacity="0.9"></a-line>
+                    <a-line start="0.12 0.4 0" end="0.3 0.1 0.3" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="0.3 0.1 0.3" scale="0.4 0.4 0.4">
+                        <a-text value="Radio" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="0 0.65 0" end="0 0.9 0" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="0 0.9 0" scale="0.4 0.4 0.4">
+                        <a-text value="Superficie Curva" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+                </a-entity>
+
+                <a-entity id="group-cilindro" visible="false">
+                    <a-cylinder id="cilindro-solid" position="0 0.4 0" radius="0.22" height="0.5" color="#3357FF" material="opacity: 0.85; roughness: 0.3;">
+                        <a-cylinder radius="0.222" height="0.502" wireframe="true" color="#FFFFFF" material="wireframeLinewidth: 2"></a-cylinder>
+                    </a-cylinder>
+
+                    <a-line start="0 0.65 0" end="0.4 0.8 0.2" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="0.4 0.8 0.2" scale="0.4 0.4 0.4">
+                        <a-text value="Base Superior" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="-0.25 0.65 0" end="-0.25 0.15 0" color="#FFDD00" opacity="0.9"></a-line>
+                    <a-line start="-0.25 0.4 0" end="-0.5 0.4 -0.2" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="-0.5 0.4 -0.2" scale="0.4 0.4 0.4">
+                        <a-text value="Altura" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="0.22 0.3 0" end="0.5 0.2 -0.2" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="0.5 0.2 -0.2" scale="0.4 0.4 0.4">
+                        <a-text value="Superficie Lateral" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+                </a-entity>
+
+                <a-entity id="group-cono" visible="false">
+                    <a-cone id="cono-solid" position="0 0.4 0" radius-bottom="0.25" radius-top="0" height="0.5" color="#F3FF33" material="opacity: 0.85; roughness: 0.3;">
+                        <a-cone radius-bottom="0.252" radius-top="0" height="0.502" wireframe="true" color="#FFFFFF" material="wireframeLinewidth: 2"></a-cone>
+                    </a-cone>
+
+                    <a-line start="0 0.65 0" end="0.3 0.85 0" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="0.3 0.85 0" scale="0.4 0.4 0.4">
+                        <a-text value="Vertice (Cuspide)" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="0.12 0.4 0" end="0.5 0.5 0.3" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="0.5 0.5 0.3" scale="0.4 0.4 0.4">
+                        <a-text value="Generatriz" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="0 0.65 0" end="0 0.15 0" color="#00FFCC" opacity="0.9"></a-line>
+                    <a-line start="0 0.4 0" end="-0.4 0.4 -0.3" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="-0.4 0.4 -0.3" scale="0.4 0.4 0.4">
+                        <a-text value="Altura" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+
+                    <a-line start="0 0.15 0.2" end="-0.2 0.05 0.5" color="#FFFFFF" opacity="0.7"></a-line>
+                    <a-entity look-at="#main-camera" position="-0.2 0.05 0.5" scale="0.4 0.4 0.4">
+                        <a-text value="Base Circular" align="center" color="#FFFFFF" font="mozillavr"></a-text>
+                    </a-entity>
+                </a-entity>
+
+            </a-entity>
+        </a-marker>
+    </a-scene>
+
+    <script>
+        // Listado de los IDs de los grupos de figuras para iteración
+        const solids = ['cubo', 'esfera', 'cilindro', 'cono'];
+
+        /**
+         * Alterna la visibilidad de los sólidos y gestiona el estado de la UI flotante.
+         * @param {string} selectedSolid - El nombre de la figura geométrica seleccionada.
+         */
+        function switchSolid(selectedSolid) {
+            // 1. Alternar la propiedad de visibilidad en el motor 3D
+            solids.forEach(solid => {
+                const targetEntity = document.getElementById(`group-${solid}`);
+                if (solid === selectedSolid) {
+                    targetEntity.setAttribute('visible', 'true');
+                } else {
+                    targetEntity.setAttribute('visible', 'false');
+                }
+            });
+
+            // 2. Restablecer la escala del contenedor maestro a un estado inicial limpio '1 1 1'
+            // Esto evita distorsiones acumuladas provocadas por pinch-to-zoom en figuras previas.
+            const masterHolder = document.getElementById('master-holder');
+            masterHolder.setAttribute('scale', '1 1 1');
+            masterHolder.setAttribute('rotation', '0 0 0'); // Opcional: Centra la orientación inicial de la nueva figura
+
+            // 3. Actualizar la interfaz gráfica de usuario (Clase activa de CSS)
+            const buttons = document.querySelectorAll('.menu-btn');
+            buttons.forEach(btn => {
+                // Si el texto interno del botón coincide con la selección actual, se marca como activo
+                if (btn.innerText.toLowerCase().includes(selectedSolid)) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        /**
+         * Disparador de seguridad (Anti-Bloqueo de Cámara Móvil)
+         * Ciertos navegadores pausan el feed de video debido a políticas agresivas de autoplay.
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                const videoEl = document.querySelector('video');
+                if (videoEl && videoEl.paused) {
+                    videoEl.play().catch(err => {
+                        console.log("Forzado de webcam omitido o bloqueado por el usuario: ", err);
+                    });
+                }
+            }, 1800); // Pequeño delay de gracia mientras inicializa la escena A-Frame
+        });
+    </script>
+</body>
+</html>
